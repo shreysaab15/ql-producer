@@ -12,7 +12,7 @@ Needs macOS 14 or later, on Apple silicon or Intel.
 2. Open it. macOS blocks it the first time, because it isn't registered with Apple. Click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 3. Click **Set Up** and follow the steps.
 
-Or paste this line into Terminal, which does steps 1 and 2 for you. The same line updates a copy you already have:
+Or paste this line into Terminal, which does steps 1 and 2 for you. The same line updates a copy you already have and deletes old ones:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shreysaab15/ql-producer/main/install.sh | bash
