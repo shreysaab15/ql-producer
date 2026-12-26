@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/shreysaab15/ql-producer/main/instal
 
 ## Updates
 
-From version 3.1 the app updates itself. It checks once a day and installs a new version while you're not using it. Your settings stay. To check now, click **••• → Check for Updates…** in its window.
+From version 3.1 the app updates itself. It checks every 15 minutes and installs a new version while you're not using it. Your settings stay. To check now, click **••• → Check for Updates…** in its window.
 
 Have an older one? Install once more as above. It replaces the one you have.
 
