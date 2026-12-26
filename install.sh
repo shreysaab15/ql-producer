@@ -1,7 +1,8 @@
 #!/bin/bash
 # Installs QL Producer, or updates it if it's there already:
 #   curl -fsSL https://raw.githubusercontent.com/shreysaab15/ql-producer/main/install.sh | bash
-# It downloads the newest version, checks that it's complete and signed by its maker, and puts it in Applications.
+# It downloads the newest version, checks that it's complete and signed by its maker, quits and deletes every older copy in
+# the Applications folders, also from when it was called WAVEQL, and opens the new one. Settings and crops stay.
 
 # All in a function, so nothing runs if the download of this script stops half way.
 main() {
@@ -9,12 +10,15 @@ main() {
   local list="${QLP_LIST:-https://github.com/shreysaab15/ql-producer/releases/latest/download/latest.json}"
   local signed='identifier "com.shrey.waveql" and certificate leaf = H"dab0d657aa304f366ca5023a5e3b1c4dae377e70"'
   local name="QL Producer.app" folder="${QLP_FOLDER:-/Applications}" tools=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support
+  # A test with QLP_FOLDER stays inside that folder.
+  local home="${QLP_FOLDER:+$QLP_FOLDER/home}" old place app
+  home="${home:-$HOME}"
   stop() { echo "$1" >&2; exit 1; }
 
   [[ "$(uname)" == Darwin ]] || stop "QL Producer is a Mac app."
   [[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ]] || stop "QL Producer needs macOS 14 or later."
   # Without admin rights, your own Applications folder works as well.
-  if [[ ! -w "$folder" ]]; then folder="$HOME/Applications"; mkdir -p "$folder"; fi
+  if [[ ! -w "$folder" ]]; then folder="$home/Applications"; mkdir -p "$folder"; fi
 
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
@@ -33,13 +37,28 @@ main() {
   # The new copy is complete before the old one is touched.
   rm -rf "$folder/.QL-Producer-incoming.app"
   ditto "$work/new/$name" "$folder/.QL-Producer-incoming.app"
-  if [[ -z "${QLP_FOLDER:-}" ]]; then pkill -x "QL Producer" 2>/dev/null && sleep 1.5 || true; fi
+  if [[ -z "${QLP_FOLDER:-}" ]]; then
+    for old in "QL Producer" WAVEQL; do
+      pkill -x "$old" 2>/dev/null || continue
+      for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x "$old" >/dev/null || break; sleep 0.3; done
+      pkill -9 -x "$old" 2>/dev/null || true
+    done
+  fi
   if [[ -d "$folder/$name" ]]; then mv "$folder/$name" "$work/old.app"; fi
   mv "$folder/.QL-Producer-incoming.app" "$folder/$name"
+  # Two copies would confuse macOS about which one to open. Only ones that are really this app, whatever their name.
+  for place in "$folder" "$home/Applications" "${QLP_FOLDER:-/Applications}"; do
+    for app in "$place/$name" "$place/WAVEQL.app"; do
+      [[ "$app" != "$folder/$name" && -d "$app" ]] || continue
+      [[ "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist" 2>/dev/null)" == com.shrey.waveql ]] || continue
+      "$tools/lsregister" -u "$app" 2>/dev/null || true
+      rm -rf "$app" 2>/dev/null && echo "Deleted the old $(basename "$app" .app) in ${place}." || echo "Couldn't delete ${app}. Drag it to the Trash."
+    done
+  done
   if [[ -n "${QLP_FOLDER:-}" ]]; then echo "Put version $version in $folder."; return; fi
   "$tools/lsregister" -f "$folder/$name"
   pluginkit -a "$folder/$name/Contents/PlugIns/QLProducerPreview.appex" 2>/dev/null || true
   open "$folder/$name"
-  echo "QL Producer $version is installed. From now on it updates itself."
+  echo "Done. QL Producer $version is open. From now on it updates itself."
 }
 main "$@"
