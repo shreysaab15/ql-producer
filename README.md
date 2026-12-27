@@ -26,6 +26,8 @@ Have an older one? Install once more as above. It replaces the one you have.
 
 ## What it sends
 
-Nothing. The app only goes online to check this page for a new version. A new version is only installed if it's signed with the same certificate as the one you have.
+QL Producer checks this page for updates and requires the same signing certificate for each new version.
+
+**Share Update Reports** is off by default. If you enable it in Settings, the app sends a random installation ID, version, build and update outcome to Cloudflare. The report store excludes IP addresses, names, files, audio and camera data. Cloudflare receives the source IP to route requests and limit abuse. Report records expire 30 days after their last report. Turning sharing off stops reports and discards the local ID. Automatic updates work with either setting.
 
 This page has the finished app only. The source isn't public.
