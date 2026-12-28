@@ -60,5 +60,9 @@ main() {
   pluginkit -a "$folder/$name/Contents/PlugIns/QLProducerPreview.appex" 2>/dev/null || true
   open "$folder/$name"
   echo "Done. QL Producer $version is open. From now on it updates itself."
+  # Only macOS can give this permission, and only once: updates keep it, and whoever has it isn't told.
+  if [[ "$(defaults read com.shrey.waveql didFinishSetup 2>/dev/null)" != 1 ]]; then
+    echo "One thing is left: press Set Up in its window and switch on QL Producer under Accessibility. macOS asks for this once. After that, Space plays sounds in Finder."
+  fi
 }
 main "$@"
