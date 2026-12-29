@@ -58,11 +58,15 @@ main() {
   if [[ -n "${QLP_FOLDER:-}" ]]; then echo "Put version $version in $folder."; return; fi
   "$tools/lsregister" -f "$folder/$name"
   pluginkit -a "$folder/$name/Contents/PlugIns/QLProducerPreview.appex" 2>/dev/null || true
-  open "$folder/$name"
-  echo "Done. QL Producer $version is open. From now on it updates itself."
-  # Only macOS can give this permission, and only once: updates keep it, and whoever has it isn't told.
-  if [[ "$(defaults read com.shrey.waveql didFinishSetup 2>/dev/null)" != 1 ]]; then
-    echo "One thing is left: press Set Up in its window and switch on QL Producer under Accessibility. macOS asks for this once. After that, Space plays sounds in Finder."
+  # Nobody but the person at the Mac can give the permission for Space, and only once: updates and installing again keep it. So the
+  # first time the app goes straight to it, and whoever has it isn't asked.
+  if [[ "$(defaults read com.shrey.waveql didFinishSetup 2>/dev/null)" == 1 ]]; then
+    open "$folder/$name"
+    echo "Done. QL Producer $version is open. It updates itself."
+  else
+    open "$folder/$name" --args --setup
+    echo "Done. QL Producer $version is open, and updates itself from now on."
+    echo "One switch is left, and macOS asks for it only once: click Open System Settings and switch on QL Producer. After that, Space plays sounds in Finder."
   fi
 }
 main "$@"
