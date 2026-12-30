@@ -21,7 +21,22 @@ main() {
   if [[ ! -w "$folder" ]]; then folder="$home/Applications"; mkdir -p "$folder"; fi
 
   work="$(mktemp -d)"
-  trap 'rm -rf "$work"' EXIT
+  staged=""
+  installTarget="$folder/$name"
+  cleanup() {
+    rm -rf "$work"
+    if [[ -n "$staged" ]]; then
+      # Keep the old app on disk if the new app could not be moved into place.
+      if [[ -d "$staged/previous.app" && ! -d "$installTarget" ]]; then
+        if ! mv "$staged/previous.app" "$installTarget"; then
+          echo "The previous app is at $staged/previous.app." >&2
+          return
+        fi
+      fi
+      rm -rf "$staged"
+    fi
+  }
+  trap cleanup EXIT
   curl -fsSL "$list" -o "$work/latest.json" || stop "The download page can't be reached. Check your connection and try again."
   local version url sum
   version="$(plutil -extract version raw "$work/latest.json")"
@@ -35,8 +50,8 @@ main() {
   codesign --verify --deep --strict -R="$signed" "$work/new/$name" 2>/dev/null || stop "The download isn't signed by the maker of QL Producer, so it wasn't installed."
 
   # The new copy is complete before the old one is touched.
-  rm -rf "$folder/.QL-Producer-incoming.app"
-  ditto "$work/new/$name" "$folder/.QL-Producer-incoming.app"
+  staged="$(mktemp -d "$folder/.qlp-install.XXXXXX")"
+  ditto "$work/new/$name" "$staged/incoming.app"
   if [[ -z "${QLP_FOLDER:-}" ]]; then
     for old in "QL Producer" WAVEQL; do
       pkill -x "$old" 2>/dev/null || continue
@@ -44,8 +59,8 @@ main() {
       pkill -9 -x "$old" 2>/dev/null || true
     done
   fi
-  if [[ -d "$folder/$name" ]]; then mv "$folder/$name" "$work/old.app"; fi
-  mv "$folder/.QL-Producer-incoming.app" "$folder/$name"
+  if [[ -d "$folder/$name" ]]; then mv "$folder/$name" "$staged/previous.app"; fi
+  mv "$staged/incoming.app" "$folder/$name"
   # Two copies would confuse macOS about which one to open. Only ones that are really this app, whatever their name.
   for place in "$folder" "$home/Applications" "${QLP_FOLDER:-/Applications}"; do
     for app in "$place/$name" "$place/WAVEQL.app"; do
