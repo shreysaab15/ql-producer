@@ -6,7 +6,7 @@ Needs macOS 14 or later, on Apple silicon or Intel.
 
 ## Install
 
-Open Terminal, paste this line and press Return:
+Press **Command–Space** to open Spotlight, type **Terminal**, and press **Return**. In the Terminal window, paste the whole line below and press **Return**. It works from the default macOS zsh prompt.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shreysaab15/ql-producer/main/install.sh | bash
